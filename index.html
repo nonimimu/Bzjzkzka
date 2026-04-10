@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NONIOAEY - Skin Management System</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['Sarabun', 'sans-serif'],
+                        heading: ['Inter', 'sans-serif']
+                    },
+                    colors: { 
+                        brand: {
+                            bg: '#f8fafc',
+                            primary: '#1e293b',
+                            accent: '#334155',
+                            border: '#e2e8f0'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { 
+            background-color: #f8fafc;
+            color: #1e293b; 
+            overflow-x: hidden; 
+            touch-action: manipulation; 
+        }
+        .clean-box { 
+            background: #ffffff; 
+            border-radius: 12px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); 
+            border: 1px solid #e2e8f0; 
+        }
+        .stage-wrapper { 
+            width: 100%; 
+            max-height: 75vh; 
+            overflow: auto; 
+            padding: 20px; 
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        #collage { 
+            display: flex; 
+            flex-wrap: wrap; 
+            position: absolute; 
+            top: 0; left: 0; 
+        }
+        .item { 
+            position: relative; 
+            width: var(--w, 150px); 
+            height: calc(var(--w) * 1.5); 
+            margin-right: var(--mx, 0px); 
+            margin-bottom: var(--my, 0px); 
+            cursor: grab; 
+            display: flex; 
+            align-items: flex-end; 
+            justify-content: center; 
+        }
+        .item img { 
+            height: 100%; 
+            width: auto; 
+            object-fit: contain; 
+            transform: scale(var(--ls, 1));
+        }
+        .char-btn.active { 
+            background: #1e293b !important; 
+            color: #ffffff !important; 
+        }
+        #load { 
+            position: fixed; inset: 0; 
+            background: rgba(255, 255, 255, 0.8); 
+            backdrop-filter: blur(4px); 
+            z-index: 50000; 
+            display: none; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="max-w-6xl mx-auto min-h-screen p-4 sm:p-8">
+        <header class="mb-8 border-b border-gray-200 pb-6">
+            <h1 class="font-heading text-3xl font-bold tracking-tight text-gray-900">NONIOAEY</h1>
+            <p class="text-gray-500 text-sm mt-1">Skins Visualization and Arrangement System</p>
+        </header>
+
+        <main class="space-y-6">
+            <section class="clean-box p-6">
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-4 mb-6">
+                    <div><label class="block text-xs font-semibold text-gray-500 mb-1">จำนวนคอลัมน์</label><input type="number" id="cols" value="13" oninput="refresh()" class="w-full border border-gray-300 rounded-md p-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 mb-1">ความกว้างสกิน</label><input type="number" id="w" value="150" oninput="refresh()" class="w-full border border-gray-300 rounded-md p-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 mb-1">ระยะซ้อนแกน X</label><input type="number" id="mx" value="-30" oninput="refresh()" class="w-full border border-gray-300 rounded-md p-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 mb-1">ระยะซ้อนแกน Y</label><input type="number" id="my" value="-40" oninput="refresh()" class="w-full border border-gray-300 rounded-md p-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 mb-1">อัตราขยายรูป</label><input type="number" id="zoom" value="1.2" step="0.1" oninput="refresh()" class="w-full border border-gray-300 rounded-md p-2 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-gray-500 mb-1">ขยายกระดาน %</label><input type="number" id="boardZoom" value="100" step="10" oninput="refresh()" class="w-full border border-gray-300 rounded-md p-2 text-sm"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                    <button onclick="openLibrary()" class="flex-1 bg-slate-800 text-white py-3 rounded-md font-semibold hover:bg-slate-700 transition-colors flex items-center justify-center gap-2">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i> เลือกรายการจากคลังสกิน
+                    </button>
+                    <button onclick="save()" class="flex-1 bg-blue-600 text-white py-3 rounded-md font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-5 h-5"></i> ส่งออกรูปภาพ
+                    </button>
+                    <button onclick="clearBoard()" class="px-6 border border-red-200 text-red-600 rounded-md hover:bg-red-50 transition-colors font-medium">
+                        ล้างกระดาน
+                    </button>
+                </div>
+
+                <div class="border border-gray-200 rounded-lg overflow-hidden">
+                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex justify-between items-center text-xs text-gray-500 font-medium">
+                        <span>Workspace</span>
+                        <div class="flex gap-4">
+                            <button onclick="fitToScreen()" class="hover:text-gray-800">ย่อให้พอดีหน้าจอ</button>
+                            <button onclick="toggleEditMode(this)" id="editModeBtn" class="text-blue-600 hover:underline">โหมดปรับแต่งรายบุคคล</button>
+                        </div>
+                    </div>
+                    <div class="stage-wrapper">
+                        <div id="stage"><div id="collage"></div></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="mt-12 text-center text-gray-400 text-xs">
+            <p>© 2026 NONIOAEY Management System. All rights reserved.</p>
+        </footer>
+
+        <div id="controlPad" class="fixed bottom-8 right-8 bg-white border border-gray-200 p-6 rounded-xl shadow-xl z-[60000] transition-all translate-x-[150%] opacity-0 pointer-events-none w-64">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <span class="text-sm font-bold text-gray-700 uppercase tracking-wider">Adjustment</span>
+                <button onclick="closeControlPad()" class="text-gray-400 hover:text-gray-600">✕</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <div class="col-start-2"><button onclick="adjustActive(0, -5)" class="w-full aspect-square border border-gray-200 rounded-lg hover:bg-gray-50 flex items-center justify-center"><i data-lucide="chevron-up"></i></button></div>
+                <button onclick="adjustActive(-5, 0)" class="w-full aspect-square border border-gray-200 rounded-lg hover:bg-gray-50 flex items-center justify-center"><i data-lucide="chevron-left"></i></button>
+                <div class="w-full aspect-square flex items-center justify-center text-gray-300"><i data-lucide="move" class="w-4 h-4"></i></div>
+                <button onclick="adjustActive(5, 0)" class="w-full aspect-square border border-gray-200 rounded-lg hover:bg-gray-50 flex items-center justify-center"><i data-lucide="chevron-right"></i></button>
+                <div class="col-start-2"><button onclick="adjustActive(0, 5)" class="w-full aspect-square border border-gray-200 rounded-lg hover:bg-gray-50 flex items-center justify-center"><i data-lucide="chevron-down"></i></button></div>
+            </div>
+            <div class="flex gap-2 mb-4">
+                <button onclick="scaleActive(0.05)" class="flex-1 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 font-bold">+</button>
+                <button onclick="scaleActive(-0.05)" class="flex-1 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 font-bold">-</button>
+            </div>
+            <button onclick="deleteActive()" class="w-full py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold border border-red-100">ลบรายการนี้</button>
+        </div>
+
+        <div id="libraryModal" class="fixed inset-0 z-[10000] hidden flex items-center justify-center p-4 sm:p-10">
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeLibrary()"></div>
+            <div class="bg-white w-full max-w-5xl h-full rounded-xl flex flex-col overflow-hidden relative shadow-2xl">
+                <div class="p-6 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+                    <h3 class="text-xl font-bold text-gray-800">คลังรายการสกิน</h3>
+                    <button onclick="closeLibrary()" class="text-gray-400 hover:text-gray-600">ปิด</button>
+                </div>
+                <div class="p-6 space-y-4 border-b border-gray-100">
+                    <div class="relative">
+                        <input type="text" id="libSearch" placeholder="ระบุชื่อตัวละครที่ต้องการค้นหา..." class="w-full p-3 pl-10 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                        <button onclick="clearSearch()" id="clearBtn" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hidden">✕</button>
+                    </div>
+                    <div id="charFilter" class="flex gap-2 overflow-x-auto pb-2 no-scrollbar"></div>
+                </div>
+                <div id="libGrid" class="flex-1 overflow-y-auto p-6 grid grid-cols-3 sm:grid-cols-5 gap-4 content-start"></div>
+                <div class="p-6 border-t border-gray-200 bg-gray-50 flex justify-between items-center">
+                    <span class="text-sm font-medium text-gray-500">เลือกแล้ว <span id="selectCount" class="text-blue-600 font-bold">0</span> รายการ</span>
+                    <button onclick="confirmSelection()" id="confirmBtn" class="bg-blue-600 text-white px-8 py-3 rounded-lg font-bold opacity-50 pointer-events-none transition-all">เพิ่มลงบนพื้นที่ทำงาน</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="load">
+            <div class="bg-white p-8 rounded-xl shadow-2xl flex flex-col items-center border border-gray-200">
+                <div class="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+                <p id="progressText" class="text-sm font-bold text-gray-700 uppercase tracking-widest">Processing</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        const collage = document.getElementById('collage');
+        const load = document.getElementById('load');
+        const controlPad = document.getElementById('controlPad');
+        const cloudName = "dyp12qapq";
+
+        const myCharacters = [
+            "ทั่วไป", "กองหน้า", "กิริยาสาม", "คนขายของเล่น", "คนป่า", "คนสวน", "คนเฝ้าสุสาน", "ควีนบี", "คาวบอย", "คุณหญิงฟาโร", 
+            "จิตกรเคะ", "จิตรกร", "ช่างภาพ", "ช่างเครื่องกล", "ช่างแต่งศพ", "ช่างโคมไฟ", "ชายผู้มีโชค", "ต้นเรือ", "ทนาย", "ทหารรับจ้าง", 
+            "นักกายกรรม", "นักกีฏวิทยา", "นักข่าว", "นักคริทเก็ตเคะ", "นักจิตวิทยา", "นักธนู", "นักบวชหญิง", "นักบิน", "นักบินกองทัพ", 
+            "นักปรุงน้ำหอม", "นักปั้นหุ่นขี้ผึ้ง", "นักมายากล", "นักร้อง โอเปร่า", "นักสำรวจ", "นักสำรวจแร่", "นักอุตุนิยมวิทยา", 
+            "นักเขียนนิยาย", "นักเชิดหุ่น", "นักเต้นหญิง", "นักแต่งเพลง", "นักโทษ", "นักโบราณวัตถุ", "นักไวโอลิน", "บาร์เทนเดอร์", 
+            "บุรุษไปรษณีย์", "ปรมาจารย์การหลบหนี", "ปุโรหิต", "พนักงานสืบสวนอัคคีภัย", "ศาสตราจารย์", "ผู้คุมเกม", "ผู้ป่วย", "ผู้หยั่งรู้", 
+            "ฝันร้าย", "พรายน้ำ", "ฟูลส์โกลด์", "มนุษย์กิ้งก่า", "มาทาดอร์", "ยมบาล", "ยามหมายเลข26", "ราชินีสีเลือด", "สนุ๊กเกอร์", 
+            "สาวก", "สาวน้อย", "สไมลีย์ เฟซร้องไห้", "สไมล์ลีย์ เฟซ", "หญิงตาบอด", "หน้าเนื้อใจเสือ", "หมอ", "หัวขโมย", "อสุรกายผู้กัดกิน", 
+            "อสูรเลื้อยคลาน", "อันเดด", "อัศวิน", "อัศวินราตรี", "อัคคีภัย", "อู่ฉาง", "ฮัลลาบูบู", "เกอิชา", "เชียร์ลีดเดอร์", "เด็กขี้แย", 
+            "เดอะ ริปเปอร์", "เดอะชาโดว์", "เสมียน", "แกะขาเป๋", "แม่ค้าเร่", "แม้ด อาย", "แม่มดสาว", "แม่มดแห่งความฝัน"
+        ];
+        
+        let allSkins = [];
+        let selectedSkins = []; 
+        let activeItem = null; 
+        let currentFilter = 'all';
+
+        function normalizeThai(text) {
+            if(!text) return "";
+            try { text = decodeURIComponent(text); } catch(e) {}
+            return text.toLowerCase().replace(/เเ/g, 'แ').replace(/_/g, ' ').trim();
+        }
+
+        function refresh() {
+            let cols = Math.max(1, parseInt(document.getElementById('cols').value) || 13);
+            let w = parseFloat(document.getElementById('w').value) || 150;
+            let mx = parseFloat(document.getElementById('mx').value) || -30;
+            let my = parseFloat(document.getElementById('my').value) || -40;
+            let zoom = parseFloat(document.getElementById('zoom').value) || 1.2;
+            let boardScale = (parseFloat(document.getElementById('boardZoom').value) || 100) / 100;
+            let exactWidth = w + ((cols - 1) * (w + mx)) + 15; 
+            collage.style.setProperty('--cw', exactWidth + 'px'); collage.style.setProperty('--w', w + 'px'); collage.style.setProperty('--mx', mx + 'px'); collage.style.setProperty('--my', my + 'px'); collage.style.setProperty('--zoom', zoom);
+            let totalItems = collage.children.length;
+            if(totalItems > 0) {
+                let rows = Math.ceil(totalItems / cols); let itemHeight = w * 1.5; let exactHeight = itemHeight + ((rows - 1) * (itemHeight + my));
+                collage.style.transform = `scale(${boardScale})`; collage.style.transformOrigin = 'top left';
+                document.getElementById('stage').style.width = (exactWidth * boardScale) + 'px'; document.getElementById('stage').style.height = (exactHeight * boardScale) + 'px';
+            }
+            saveBoardState();
+        }
+
+        function fitToScreen() {
+            const wrapperWidth = document.querySelector('.stage-wrapper').clientWidth - 40; 
+            let w = parseFloat(document.getElementById('w').value) || 150; let mx = parseFloat(document.getElementById('mx').value) || -30; let cols = Math.max(1, parseInt(document.getElementById('cols').value) || 13);
+            let exactWidth = w + ((cols - 1) * (w + mx)); let neededScale = wrapperWidth / exactWidth;
+            if (neededScale > 1) neededScale = 1; 
+            document.getElementById('boardZoom').value = Math.round(neededScale * 100); refresh();
+        }
+
+        async function openLibrary() {
+            document.getElementById('libraryModal').classList.remove('hidden');
+            if (allSkins.length === 0) {
+                load.style.display = 'flex';
+                try {
+                    const fetchPromises = myCharacters.map(async (charName) => {
+                        try {
+                            const res = await fetch(`https://res.cloudinary.com/${cloudName}/image/list/${encodeURIComponent(charName)}.json`);
+                            if(!res.ok) return [];
+                            const data = await res.json();
+                            return data.resources.map(s => ({
+                                char: charName,
+                                name: decodeURIComponent(s.public_id.split('/').pop().split('_').slice(1).join('_')),
+                                thumbUrl: `https://res.cloudinary.com/${cloudName}/image/upload/w_200,c_scale,q_auto,f_auto/v${s.version}/${s.public_id}.${s.format || 'png'}`,
+                                originalUrl: `https://res.cloudinary.com/${cloudName}/image/upload/e_trim,q_auto,f_auto/v${s.version}/${s.public_id}.${s.format || 'png'}`
+                            }));
+                        } catch(e) { return []; }
+                    });
+                    const results = await Promise.all(fetchPromises);
+                    allSkins = results.flat(); 
+                    renderFilters(); renderLibrary(allSkins);
+                } catch (e) { console.error(e); }
+                load.style.display = 'none';
+            } else renderLibrary(allSkins);
+        }
+
+        function renderLibrary(skins) {
+            const grid = document.getElementById('libGrid'); grid.innerHTML = "";
+            skins.forEach(s => {
+                const card = document.createElement('div');
+                card.className = "relative bg-white p-2 border border-gray-100 rounded-lg cursor-pointer hover:border-blue-500 transition-all";
+                card.onclick = () => toggleSkinSelect(s.originalUrl, card);
+                card.innerHTML = `<img src="${s.thumbUrl}" loading="lazy" class="w-full aspect-[3/4] object-contain object-bottom bg-gray-50 rounded"><p class="text-[10px] font-bold text-gray-700 mt-2 truncate text-center uppercase">${s.char}</p>`;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterChar(name, btn) {
+            currentFilter = (currentFilter === name) ? 'all' : name;
+            document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
+            const active = document.getElementById(currentFilter === 'all' ? 'btn-all' : `btn-${currentFilter}`);
+            if(active) active.classList.add('active');
+            performSearch(document.getElementById('libSearch').value);
+        }
+
+        function performSearch(val) {
+            const searchVal = normalizeThai(val);
+            let filtered = allSkins;
+            if(currentFilter !== 'all') filtered = filtered.filter(s => normalizeThai(s.char) === normalizeThai(currentFilter));
+            if(searchVal) filtered = filtered.filter(s => normalizeThai(s.char).includes(searchVal) || normalizeThai(s.name).includes(searchVal));
+            renderLibrary(filtered);
+        }
+
+        function toggleSkinSelect(url, element) {
+            const idx = selectedSkins.indexOf(url);
+            if (idx > -1) { selectedSkins.splice(idx, 1); element.style.borderColor = "#f1f5f9"; } 
+            else { selectedSkins.push(url); element.style.borderColor = "#2563eb"; }
+            document.getElementById('selectCount').innerText = selectedSkins.length;
+            document.getElementById('confirmBtn').classList.toggle('opacity-50', selectedSkins.length === 0); document.getElementById('confirmBtn').classList.toggle('pointer-events-none', selectedSkins.length === 0);
+        }
+
+        async function confirmSelection() {
+            closeLibrary(); load.style.display = 'flex';
+            for (let i = 0; i < selectedSkins.length; i++) {
+                const div = document.createElement('div'); div.className = 'item'; div.setAttribute('data-url', selectedSkins[i]); div.innerHTML = `<img src="${selectedSkins[i]}" crossorigin="anonymous">`;
+                div.onclick = function() { itemClicked(this); }; collage.appendChild(div);
+                await new Promise(r => setTimeout(r, 50));
+            }
+            refresh(); load.style.display = 'none'; selectedSkins = [];
+        }
+
+        async function save() {
+            if(!collage.children.length) return;
+            load.style.display = 'flex';
+            const bz = document.getElementById('boardZoom').value; document.getElementById('boardZoom').value = 100; refresh();
+            const wrap = document.querySelector('.stage-wrapper'); wrap.style.width = 'max-content'; wrap.style.overflow = 'visible'; collage.style.padding = '40px'; 
+            await new Promise(r => setTimeout(r, 1500)); 
+            try {
+                const cvs = await html2canvas(collage, { scale: 2, useCORS: true });
+                cvs.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `EXPORT-${Date.now()}.png`; a.click();
+                }, 'image/png');
+            } catch (e) { alert("Download Failed"); }
+            document.getElementById('boardZoom').value = bz; wrap.style.width = ''; wrap.style.overflow = ''; refresh(); load.style.display = 'none';
+        }
+
+        function itemClicked(item) {
+            if(!collage.classList.contains('edit-mode-active')) return;
+            if(activeItem) activeItem.style.outline = "none";
+            activeItem = item; activeItem.style.outline = "2px solid #2563eb";
+            controlPad.style.transform = "translateX(0)"; controlPad.style.opacity = "1"; controlPad.style.pointerEvents = "auto";
+        }
+
+        function closeControlPad() {
+            if(activeItem) activeItem.style.outline = "none";
+            activeItem = null; controlPad.style.transform = "translateX(150%)"; controlPad.style.opacity = "0"; controlPad.style.pointerEvents = "none";
+        }
+
+        function adjustActive(dx, dy) {
+            if(!activeItem) return;
+            let tx = parseFloat(activeItem.style.getPropertyValue('--tx')) || 0;
+            let ty = parseFloat(activeItem.style.getPropertyValue('--ty')) || 0;
+            activeItem.style.setProperty('--tx', (tx + dx) + 'px'); activeItem.style.setProperty('--ty', (ty + dy) + 'px');
+            activeItem.querySelector('img').style.transform = `translate(${(tx + dx)}px, ${(ty + dy)}px) scale(${activeItem.style.getPropertyValue('--ls') || 1})`;
+        }
+
+        function toggleEditMode(btn) {
+            collage.classList.toggle('edit-mode-active');
+            btn.innerText = collage.classList.contains('edit-mode-active') ? "เสร็จสิ้นการปรับแต่ง" : "โหมดปรับแต่งรายบุคคล";
+        }
+
+        function renderFilters() {
+            const container = document.getElementById('charFilter'); 
+            const chars = [...new Set(allSkins.map(s => s.char))];
+            let html = `<button id="btn-all" onclick="filterChar('all', this)" class="char-btn active px-4 py-1.5 rounded-md border border-gray-200 text-xs font-bold shrink-0">ALL</button>`;
+            html += chars.map(c => `<button id="btn-${c}" onclick="filterChar('${c}', this)" class="char-btn px-4 py-1.5 rounded-md border border-gray-200 text-xs font-bold shrink-0 uppercase">${c}</button>`).join('');
+            container.innerHTML = html;
+        }
+
+        function clearSearch() { document.getElementById('libSearch').value = ''; clearSearch(); performSearch(''); }
+        function closeLibrary() { document.getElementById('libraryModal').classList.add('hidden'); }
+        function clearBoard() { if(confirm("Clear Workspace?")) { collage.innerHTML = ""; refresh(); } }
+        function saveBoardState() {}
+        function loadBoardState() {}
+
+        new Sortable(collage, { animation: 150, onEnd: refresh });
+    </script>
+</body>
+</html>
